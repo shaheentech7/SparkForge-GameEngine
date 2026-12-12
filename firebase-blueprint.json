@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile and SparkForge tutorial progress.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "completedTutorialIds": { "type": "array", "description": "Completed interactive tutorial module IDs (max 12)." },
+        "walkthroughStep": { "type": "number", "description": "Current 5-minute walkthrough step index (0..10)." },
+        "achievementsUnlocked": { "type": "array", "description": "Unlocked creator achievement IDs (max 12)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "completedTutorialIds", "walkthroughStep", "achievementsUnlocked", "createdAt", "updatedAt"]
+    },
+    "CloudProject": {
+      "title": "Cloud Game Project",
+      "description": "A user-owned 2D or 3D SparkForge project synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "dimension": { "type": "string", "enum": ["2d", "3d"] },
+        "mode2d": { "type": "string", "enum": ["platformer", "topdown", "runner"] },
+        "sceneCount": { "type": "number" },
+        "projectData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "description", "dimension", "mode2d", "sceneCount", "projectData", "createdAt", "updatedAt"]
+    },
+    "FeedbackReport": {
+      "title": "Feedback Report",
+      "description": "Create-only bug report, idea, or feedback submission.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["bug", "idea", "other"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "screenshotNote": { "type": "string", "maxLength": 300 },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "language": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "page": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "type", "message", "browser", "language", "page", "createdAt"]
+    },
+    "CommunityGame": {
+      "title": "Published Community Game",
+      "description": "Publicly shared playable SparkForge game with compact projectJson <= 250KB.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "tags": { "type": "array" },
+        "genre": { "type": "string", "maxLength": 32 },
+        "dimension": { "type": "string", "enum": ["2d", "3d"] },
+        "thumbnail": { "type": "string", "maxLength": 64000 },
+        "projectJson": { "type": "string", "maxLength": 250000 },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string", "maxLength": 60 },
+        "authorAvatar": { "type": "string", "maxLength": 40 },
+        "likesCount": { "type": "number" },
+        "ratingSum": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "playsCount": { "type": "number" },
+        "hidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "tags", "genre", "dimension", "projectJson", "authorUid", "authorName", "likesCount", "ratingSum", "ratingCount", "playsCount", "hidden", "createdAt", "updatedAt"]
+    },
+    "CommunityProfile": {
+      "title": "Public Creator Profile",
+      "description": "Public creator profile strictly without email or PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 280 },
+        "avatarColor": { "type": "string", "maxLength": 24 },
+        "avatarIcon": { "type": "string", "maxLength": 32 },
+        "badges": { "type": "array" },
+        "followersCount": { "type": "number" },
+        "followingCount": { "type": "number" },
+        "gamesCount": { "type": "number" },
+        "onlineAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "bio", "avatarColor", "avatarIcon", "badges", "followersCount", "followingCount", "gamesCount", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "Game Comment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string", "maxLength": 60 },
+        "text": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gameId", "authorUid", "authorName", "text", "createdAt"]
+    },
+    "GlobalChatMessage": {
+      "title": "Global Community Chat Message",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string", "maxLength": 60 },
+        "authorAvatar": { "type": "string", "maxLength": 24 },
+        "text": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "text", "createdAt"]
+    },
+    "DmThread": {
+      "title": "Direct Message Thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "participants": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string", "maxLength": 240 },
+        "typingUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "participants", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and tutorial progress readable and writable only by the matching user."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CloudProject" },
+      "description": "User-owned SparkForge projects isolated per ownerId."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "Create-only feedback and bug reports."
+    },
+    "/community_games/{gameId}": {
+      "schema": { "$ref": "#/entities/CommunityGame" },
+      "description": "Publicly readable community games; verified authors manage own games, signed-in users can update counters/engagement, admins can hide."
+    },
+    "/community_games/{gameId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Public comments on community games."
+    },
+    "/community_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityProfile" },
+      "description": "Public creator profiles without email/PII."
+    },
+    "/community_follows/{followId}": {
+      "description": "Follow graph links between followerUid and targetUid."
+    },
+    "/community_game_likes/{likeId}": {
+      "description": "Per-user game like toggle records."
+    },
+    "/community_game_ratings/{ratingId}": {
+      "description": "Per-user 1..5 star game rating records."
+    },
+    "/community_reports/{reportId}": {
+      "description": "Create-only abuse reports readable only by admins."
+    },
+    "/global_chat/{messageId}": {
+      "schema": { "$ref": "#/entities/GlobalChatMessage" },
+      "description": "Public real-time community lounge messages."
+    },
+    "/dm_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/DmThread" },
+      "description": "Direct message threads restricted strictly to participants."
+    },
+    "/dm_threads/{threadId}/messages/{messageId}": {
+      "description": "Direct messages restricted strictly to thread participants."
+    },
+    "/admins/{adminUid}": {
+      "description": "Moderator UIDs managed via Firebase Console / bootstrap admin."
+    }
+  }
+}

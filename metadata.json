@@ -1,0 +1,6 @@
+{
+  "name": "SparkForge",
+  "description": "Beginner-friendly 2D and 3D browser game maker with visual When/Then logic, templates, procedural audio, and optional AI assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

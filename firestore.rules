@@ -1,0 +1,568 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'academyshaheentech@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'completedTutorialIds',
+          'walkthroughStep',
+          'achievementsUnlocked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoUrl',
+          'completedTutorialIds',
+          'walkthroughStep',
+          'achievementsUnlocked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.uid == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.completedTutorialIds is list &&
+        data.completedTutorialIds.size() <= 12 &&
+        (data.completedTutorialIds.size() == 0 || data.completedTutorialIds[0] is string) &&
+        data.walkthroughStep is int &&
+        data.walkthroughStep >= 0 &&
+        data.walkthroughStep <= 10 &&
+        data.achievementsUnlocked is list &&
+        data.achievementsUnlocked.size() <= 12 &&
+        (data.achievementsUnlocked.size() == 0 || data.achievementsUnlocked[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'dimension',
+          'mode2d',
+          'sceneCount',
+          'projectData',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'dimension',
+          'mode2d',
+          'sceneCount',
+          'projectData',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        isValidId(data.id) &&
+        data.id == projectId &&
+        data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.description is string &&
+        data.description.size() <= 600 &&
+        data.dimension is string &&
+        data.dimension in ['2d', '3d'] &&
+        data.mode2d is string &&
+        data.mode2d in ['platformer', 'topdown', 'runner'] &&
+        data.sceneCount is int &&
+        data.sceneCount >= 1 &&
+        data.sceneCount <= 50 &&
+        data.projectData is map &&
+        data.projectData.keys().hasAll(['id', 'title', 'dimension', 'scenes']) &&
+        data.projectData.id == projectId &&
+        data.projectData.scenes is list &&
+        data.projectData.scenes.size() >= 1 &&
+        data.projectData.scenes.size() <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data, feedbackId) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'type',
+          'message',
+          'browser',
+          'language',
+          'page',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'type',
+          'message',
+          'screenshotNote',
+          'browser',
+          'language',
+          'page',
+          'createdAt'
+        ]) &&
+        data.id is string &&
+        isValidId(data.id) &&
+        data.id == feedbackId &&
+        data.authorUid is string &&
+        isValidId(data.authorUid) &&
+        ((!isSignedIn() && data.authorUid == 'guest') || (isSignedIn() && data.authorUid == request.auth.uid)) &&
+        data.type is string &&
+        data.type in ['bug', 'idea', 'other'] &&
+        data.message is string &&
+        data.message.size() >= 5 &&
+        data.message.size() <= 1000 &&
+        (!('screenshotNote' in data) || (data.screenshotNote is string && data.screenshotNote.size() <= 300)) &&
+        data.browser is string &&
+        data.browser.size() >= 1 &&
+        data.browser.size() <= 180 &&
+        data.language is string &&
+        data.language.size() >= 2 &&
+        data.language.size() <= 16 &&
+        data.page is string &&
+        data.page.size() >= 1 &&
+        data.page.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCommunityGame(data, gameId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'tags',
+          'genre',
+          'dimension',
+          'projectJson',
+          'authorUid',
+          'authorName',
+          'likesCount',
+          'ratingSum',
+          'ratingCount',
+          'playsCount',
+          'hidden',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'title',
+          'description',
+          'tags',
+          'genre',
+          'dimension',
+          'thumbnail',
+          'projectJson',
+          'authorUid',
+          'authorName',
+          'authorAvatar',
+          'likesCount',
+          'ratingSum',
+          'ratingCount',
+          'playsCount',
+          'hidden',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        isValidId(data.id) &&
+        data.id == gameId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 100 &&
+        data.description is string &&
+        data.description.size() <= 500 &&
+        data.tags is list &&
+        data.tags.size() <= 8 &&
+        data.genre is string &&
+        data.genre.size() >= 1 &&
+        data.genre.size() <= 32 &&
+        data.dimension is string &&
+        data.dimension in ['2d', '3d'] &&
+        (!('thumbnail' in data) || (data.thumbnail is string && data.thumbnail.size() <= 64000)) &&
+        data.projectJson is string &&
+        data.projectJson.size() >= 10 &&
+        data.projectJson.size() <= 250000 &&
+        data.authorUid is string &&
+        isValidId(data.authorUid) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatar' in data) || (data.authorAvatar is string && data.authorAvatar.size() <= 40)) &&
+        data.likesCount is int &&
+        data.likesCount >= 0 &&
+        data.ratingSum is int &&
+        data.ratingSum >= 0 &&
+        data.ratingCount is int &&
+        data.ratingCount >= 0 &&
+        data.playsCount is int &&
+        data.playsCount >= 0 &&
+        data.hidden is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'bio',
+          'avatarColor',
+          'avatarIcon',
+          'badges',
+          'followersCount',
+          'followingCount',
+          'gamesCount',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'bio',
+          'avatarColor',
+          'avatarIcon',
+          'badges',
+          'followersCount',
+          'followingCount',
+          'gamesCount',
+          'onlineAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.bio is string &&
+        data.bio.size() <= 280 &&
+        data.avatarColor is string &&
+        data.avatarColor.size() >= 3 &&
+        data.avatarColor.size() <= 24 &&
+        data.avatarIcon is string &&
+        data.avatarIcon.size() >= 1 &&
+        data.avatarIcon.size() <= 32 &&
+        data.badges is list &&
+        data.badges.size() <= 16 &&
+        data.followersCount is int &&
+        data.followersCount >= 0 &&
+        data.followingCount is int &&
+        data.followingCount >= 0 &&
+        data.gamesCount is int &&
+        data.gamesCount >= 0 &&
+        (!('onlineAt' in data) || data.onlineAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedTutorialIds', 'walkthroughStep', 'achievementsUnlocked', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'completedTutorialIds', 'walkthroughStep', 'achievementsUnlocked', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isEmailVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), projectId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), projectId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'projectData', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'dimension', 'mode2d', 'sceneCount', 'projectData', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /feedback/{feedbackId} {
+      allow get, list: if false;
+      allow create: if isValidId(feedbackId) &&
+        isValidFeedback(incoming(), feedbackId) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /community_games/{gameId} {
+      allow get: if isValidId(gameId) && (existing().hidden == false || isAdmin() || (isSignedIn() && existing().authorUid == request.auth.uid));
+      allow list: if true;
+      allow create: if isEmailVerified() &&
+        isValidId(gameId) &&
+        isValidCommunityGame(incoming(), gameId) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().hidden == false &&
+        incoming().likesCount == 0 &&
+        incoming().ratingSum == 0 &&
+        incoming().ratingCount == 0 &&
+        incoming().playsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(gameId) &&
+        isValidCommunityGame(incoming(), gameId) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['hidden', 'updatedAt'])) ||
+          (isEmailVerified() && existing().authorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'tags', 'genre', 'dimension', 'thumbnail', 'projectJson', 'authorName', 'authorAvatar', 'updatedAt'])) ||
+          (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'ratingSum', 'ratingCount', 'playsCount', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(gameId) && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get, list: if isValidId(gameId);
+        allow create: if isEmailVerified() &&
+          isValidId(gameId) &&
+          isValidId(commentId) &&
+          incoming().keys().hasAll(['id', 'gameId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'gameId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+          incoming().id == commentId &&
+          incoming().gameId == gameId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().authorName is string &&
+          incoming().authorName.size() >= 1 &&
+          incoming().authorName.size() <= 60 &&
+          incoming().text is string &&
+          incoming().text.size() >= 1 &&
+          incoming().text.size() <= 400 &&
+          incoming().createdAt == request.time;
+        allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+        allow update: if false;
+      }
+    }
+
+    match /community_profiles/{userId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidCommunityProfile(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidCommunityProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarColor', 'avatarIcon', 'badges', 'gamesCount', 'onlineAt', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'followingCount', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /community_follows/{followId} {
+      allow get, list: if isSignedIn();
+      allow create: if isEmailVerified() &&
+        isValidId(followId) &&
+        incoming().keys().hasAll(['id', 'followerUid', 'targetUid', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'followerUid', 'targetUid', 'createdAt']) &&
+        incoming().id == followId &&
+        incoming().followerUid == request.auth.uid &&
+        isValidId(incoming().targetUid) &&
+        incoming().targetUid != request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow delete: if isSignedIn() && existing().followerUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /community_game_likes/{likeId} {
+      allow get, list: if isSignedIn();
+      allow create: if isEmailVerified() &&
+        isValidId(likeId) &&
+        incoming().keys().hasAll(['id', 'gameId', 'userUid', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'gameId', 'userUid', 'createdAt']) &&
+        incoming().id == likeId &&
+        isValidId(incoming().gameId) &&
+        incoming().userUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow delete: if isSignedIn() && existing().userUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /community_game_ratings/{ratingId} {
+      allow get, list: if isSignedIn();
+      allow create: if isEmailVerified() &&
+        isValidId(ratingId) &&
+        incoming().keys().hasAll(['id', 'gameId', 'userUid', 'rating', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'gameId', 'userUid', 'rating', 'updatedAt']) &&
+        incoming().id == ratingId &&
+        isValidId(incoming().gameId) &&
+        incoming().userUid == request.auth.uid &&
+        incoming().rating is int &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(ratingId) &&
+        existing().userUid == request.auth.uid &&
+        incoming().userUid == existing().userUid &&
+        incoming().gameId == existing().gameId &&
+        incoming().rating is int &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /community_reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(reportId) &&
+        incoming().keys().hasAll(['id', 'gameId', 'reporterUid', 'reason', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'gameId', 'reporterUid', 'reason', 'createdAt']) &&
+        incoming().id == reportId &&
+        isValidId(incoming().gameId) &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().reason is string &&
+        incoming().reason.size() >= 3 &&
+        incoming().reason.size() <= 300 &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /global_chat/{messageId} {
+      allow get, list: if isSignedIn();
+      allow create: if isEmailVerified() &&
+        isValidId(messageId) &&
+        incoming().keys().hasAll(['id', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'authorUid', 'authorName', 'authorAvatar', 'text', 'createdAt']) &&
+        incoming().id == messageId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().authorName is string &&
+        incoming().authorName.size() >= 1 &&
+        incoming().authorName.size() <= 60 &&
+        (!('authorAvatar' in incoming()) || (incoming().authorAvatar is string && incoming().authorAvatar.size() <= 24)) &&
+        incoming().text is string &&
+        incoming().text.size() >= 1 &&
+        incoming().text.size() <= 400 &&
+        incoming().createdAt == request.time;
+      allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    match /dm_threads/{threadId} {
+      allow get, list: if isSignedIn() && request.auth.uid in existing().participants;
+      allow create: if isEmailVerified() &&
+        isValidId(threadId) &&
+        incoming().keys().hasAll(['id', 'participants', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'participants', 'participantNames', 'lastMessage', 'typingUid', 'updatedAt']) &&
+        incoming().id == threadId &&
+        incoming().participants is list &&
+        incoming().participants.size() == 2 &&
+        request.auth.uid in incoming().participants &&
+        (!('lastMessage' in incoming()) || (incoming().lastMessage is string && incoming().lastMessage.size() <= 240)) &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(threadId) &&
+        request.auth.uid in existing().participants &&
+        incoming().participants == existing().participants &&
+        (!('lastMessage' in incoming()) || (incoming().lastMessage is string && incoming().lastMessage.size() <= 240)) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
+        allow create: if isEmailVerified() &&
+          isValidId(messageId) &&
+          request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants &&
+          incoming().keys().hasAll(['id', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+          incoming().id == messageId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().authorName is string &&
+          incoming().authorName.size() >= 1 &&
+          incoming().authorName.size() <= 60 &&
+          incoming().text is string &&
+          incoming().text.size() >= 1 &&
+          incoming().text.size() <= 400 &&
+          incoming().createdAt == request.time;
+        allow delete, update: if false;
+      }
+    }
+  }
+}
